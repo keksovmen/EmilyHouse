@@ -6,7 +6,7 @@
 
 #define _SENSORS_COUNT 5
 #define _ERROR_FLUCTUATION 10
-#define _ERROR_DELTA 2
+#define _ERROR_DELTA 3
 
 #define _PIN_ACTION 4
 #define _PIN_LIGHT_BASEMENT 3
@@ -84,9 +84,20 @@ static bool _isAnyNotConnected()
 	return !_isAllConnected();
 }
 
+static bool _isAllNotConnected()
+{
+	for(int i = 0; i < sizeof(_WORKING_INDEXES) / sizeof(_WORKING_INDEXES[0]); i++){
+		if(_isConnected(_WORKING_INDEXES[i])){
+			return false;
+		}
+	}
+
+	return true;
+}
+
 static bool _checkActionCondition()
 {
-	const bool first = (_values[_WORKING_INDEXES[1]] > _values[_WORKING_INDEXES[0]]) && (_values[_WORKING_INDEXES[1]] < _values[_WORKING_INDEXES[2]]);
+	const bool first = (_values[_WORKING_INDEXES[0]] > _values[_WORKING_INDEXES[1]]) && (_values[_WORKING_INDEXES[1]] < _values[_WORKING_INDEXES[2]]);
 	// const bool second = (_values[3] > _values[2]) && (_values[3] < _values[4]);
 
 	return first;
@@ -144,6 +155,8 @@ static void _onEnteringAction()
 	srand(millis());
 
 	digitalWrite(_PIN_ACTION, 1);
+	delay(300);
+	digitalWrite(_PIN_ACTION, 0);
 
 	for(int i = 0; i < _SENSORS_COUNT; i++){
 		_leds[i] = JLed(_PIN_LEDS[i]).Breathe(random(300, 2000)).DelayBefore(random(0, 700)).Forever();
@@ -191,7 +204,7 @@ static void _setupFsm()
 	stChecking->addTransition(stAction, _checkActionCondition);
 	stChecking->addTransition(stWaiting, _failedCheckAction);
 	stAction->addTransition(stActionFinished, 300);
-	stActionFinished->addTransition(stWaiting, _isAnyNotConnected);
+	stActionFinished->addTransition(stWaiting, _isAllNotConnected);
 
 	// Add actions to state they only work after first execute onEnter  so on all next ticks not on the first
 	// Start the Machine State
